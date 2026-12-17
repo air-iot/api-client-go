@@ -12,9 +12,7 @@ import (
 
 // QueryReport 查询
 func (c *Client) QueryReport(ctx context.Context, projectId string, query interface{}, result interface{}) (int, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -33,9 +31,7 @@ func (c *Client) QueryReport(ctx context.Context, projectId string, query interf
 }
 
 func (c *Client) GetReport(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -50,9 +46,7 @@ func (c *Client) GetReport(ctx context.Context, projectId, id string, result int
 }
 
 func (c *Client) BatchCreateReport(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -74,9 +68,7 @@ func (c *Client) BatchCreateReport(ctx context.Context, projectId string, create
 }
 
 func (c *Client) DeleteReport(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -95,9 +87,7 @@ func (c *Client) DeleteReport(ctx context.Context, projectId, id string, result 
 }
 
 func (c *Client) UpdateReport(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -124,9 +114,7 @@ func (c *Client) UpdateReport(ctx context.Context, projectId, id string, updateD
 }
 
 func (c *Client) ReplaceReport(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -153,9 +141,7 @@ func (c *Client) ReplaceReport(ctx context.Context, projectId, id string, update
 // QueryReportCopy 查询
 func (c *Client) QueryReportCopy(ctx context.Context, projectId string, query interface{}, result interface{}) (int, error) {
 
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -174,9 +160,7 @@ func (c *Client) QueryReportCopy(ctx context.Context, projectId string, query in
 }
 
 func (c *Client) CreateReport(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -198,9 +182,7 @@ func (c *Client) CreateReport(ctx context.Context, projectId string, createData,
 }
 
 func (c *Client) BatchCreateReportCopy(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -222,9 +204,7 @@ func (c *Client) BatchCreateReportCopy(ctx context.Context, projectId string, cr
 }
 
 func (c *Client) DeleteReportCopy(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -243,9 +223,7 @@ func (c *Client) DeleteReportCopy(ctx context.Context, projectId, id string, res
 }
 
 func (c *Client) UpdateReportCopy(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -272,9 +250,7 @@ func (c *Client) UpdateReportCopy(ctx context.Context, projectId, id string, upd
 }
 
 func (c *Client) ReplaceReportCopy(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}

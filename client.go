@@ -83,6 +83,7 @@ func NewLocalClient(cfg config.Config, ss *local_grpc.Server) (*Client, func(), 
 	if cfg.Service.Expire == 0 {
 		cfg.Service.Expire = time.Second * 30
 	}
+	config.ApplyDefaultProjectID(viper.GetString("App.DefaultProjectID"))
 	authCli := auth.NewClient(cfg)
 	f := func() *auth.Client {
 		return authCli
@@ -273,6 +274,7 @@ func newGrpcClient(cli *clientv3.Client, cfg config.Config) (*Client, func(), er
 		r = nil
 	}
 
+	config.ApplyDefaultProjectID(viper.GetString("App.DefaultProjectID"))
 	authCli := auth.NewClient(cfg)
 	f := func() *auth.Client {
 		return authCli

@@ -12,9 +12,7 @@ import (
 
 // CreateFlowTask FlowTask
 func (c *Client) CreateFlowTask(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -36,9 +34,7 @@ func (c *Client) CreateFlowTask(ctx context.Context, projectId string, createDat
 }
 
 func (c *Client) GetFlowTask(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -53,9 +49,7 @@ func (c *Client) GetFlowTask(ctx context.Context, projectId, id string, result i
 }
 
 func (c *Client) QueryFlowTask(ctx context.Context, projectId string, query, result interface{}) (int, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -75,9 +69,7 @@ func (c *Client) QueryFlowTask(ctx context.Context, projectId string, query, res
 
 // BatchCreateFlowTask FlowTask
 func (c *Client) BatchCreateFlowTask(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -99,9 +91,7 @@ func (c *Client) BatchCreateFlowTask(ctx context.Context, projectId string, crea
 }
 
 func (c *Client) DeleteFlowTask(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -120,9 +110,7 @@ func (c *Client) DeleteFlowTask(ctx context.Context, projectId, id string, resul
 }
 
 func (c *Client) UpdateFlowTask(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -149,9 +137,7 @@ func (c *Client) UpdateFlowTask(ctx context.Context, projectId, id string, updat
 }
 
 func (c *Client) RevertCreateFlowTask(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -173,9 +159,7 @@ func (c *Client) RevertCreateFlowTask(ctx context.Context, projectId string, cre
 }
 
 func (c *Client) UpdateFlowTaskFilter(ctx context.Context, projectId string, query, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	queryBts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -202,9 +186,7 @@ func (c *Client) UpdateFlowTaskFilter(ctx context.Context, projectId string, que
 }
 
 func (c *Client) ReplaceFlowTask(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -230,9 +212,7 @@ func (c *Client) ReplaceFlowTask(ctx context.Context, projectId, id string, upda
 
 // QueryFlow Flow
 func (c *Client) QueryFlow(ctx context.Context, projectId string, query, result interface{}) (int, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -251,9 +231,7 @@ func (c *Client) QueryFlow(ctx context.Context, projectId string, query, result 
 }
 
 func (c *Client) GetFlow(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -268,9 +246,7 @@ func (c *Client) GetFlow(ctx context.Context, projectId, id string, result inter
 }
 
 func (c *Client) UpdateFlow(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -295,9 +271,7 @@ func (c *Client) UpdateFlow(ctx context.Context, projectId, id string, updateDat
 }
 
 func (c *Client) BatchCreateFlow(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -320,9 +294,7 @@ func (c *Client) BatchCreateFlow(ctx context.Context, projectId string, createDa
 
 // CreateFlowTriggerRecord FlowTriggerRecord
 func (c *Client) CreateFlowTriggerRecord(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -345,9 +317,7 @@ func (c *Client) CreateFlowTriggerRecord(ctx context.Context, projectId string, 
 }
 
 func (c *Client) DeleteFlow(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -366,9 +336,7 @@ func (c *Client) DeleteFlow(ctx context.Context, projectId, id string, result in
 }
 
 func (c *Client) ReplaceFlow(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}

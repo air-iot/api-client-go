@@ -45,7 +45,7 @@ func (c *CustomCredential) HttpToken() middleware.Middleware {
 			transporter.RequestHeader().Set("Request-Type", "service")
 			token := transporter.RequestHeader().Get(config.XRequestHeaderAuthorization)
 			if token == "" {
-				token, err = (c.f)().Authorization()
+				token, err = c.f().authorizationForProject(transporter.RequestHeader().Get(config.XRequestProject))
 				if err != nil {
 					return nil, err
 				}
@@ -76,17 +76,15 @@ func (c *CustomCredential) GetRequestMetadata(ctx context.Context, uri ...string
 		//path == "/warning.WarnService/Query" {
 		return map[string]string{}, nil
 	}
-	md, ok := metadata.FromOutgoingContext(ctx)
-	var token string
-	if ok {
-		headers := md.Get(config.XRequestHeaderAuthorization)
-		if len(headers) > 0 {
-			if headers[0] != "" {
-				return map[string]string{}, nil
-			}
-		}
+	md, _ := metadata.FromOutgoingContext(ctx)
+	if headers := md.Get(config.XRequestHeaderAuthorization); len(headers) > 0 && headers[0] != "" {
+		return map[string]string{}, nil
 	}
-	token, err = (c.f)().Token()
+	var projectID string
+	if projects := md.Get(config.XRequestProject); len(projects) > 0 {
+		projectID = projects[0]
+	}
+	token, err := c.f().TokenForProject(projectID)
 	if err != nil {
 		return nil, err
 	}

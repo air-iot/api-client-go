@@ -22,10 +22,10 @@ type Token struct {
 }
 
 type Client struct {
-	lock sync.RWMutex
+	lock sync.Mutex
 
-	hasToken  bool
-	authToken Token
+	tokenProject string
+	authToken    Token
 
 	cfg        config.Config
 	spmClient  *spm.Client
@@ -43,7 +43,7 @@ func (a *Client) SetClient(spmClient *spm.Client, coreClient *core.Client) {
 	a.coreClient = coreClient
 }
 
-func (a *Client) getToken() (*Token, error) {
+func (a *Client) getToken(projectID string) (*Token, error) {
 	var authToken Token
 	switch a.cfg.Type {
 	case config.Tenant:
@@ -56,7 +56,7 @@ func (a *Client) getToken() (*Token, error) {
 			return nil, errors.NewResErrorMsg(err, "请求token错误")
 		}
 		if !res.GetStatus() {
-			return nil, errors.Wrap400Response(fmt.Errorf(res.GetDetail()), int(res.GetCode()), "请求token响应错误: %s", res.GetInfo())
+			return nil, errors.Wrap400Response(fmt.Errorf("%s", res.GetDetail()), int(res.GetCode()), "请求token响应错误: %s", res.GetInfo())
 		}
 		if err := json.Unmarshal(res.GetResult(), &authToken); err != nil {
 			return nil, errors.Wrap(err, "解析 token 请求结果错误")
@@ -66,12 +66,12 @@ func (a *Client) getToken() (*Token, error) {
 		if err != nil {
 			return nil, errors.Wrap(err, "获取token客户端错误")
 		}
-		res, err := cli.GetToken(context2.GetGrpcContext(context.Background(), map[string]string{config.XRequestProject: a.cfg.ProjectId}), &api.TokenRequest{Ak: a.cfg.AK, Sk: a.cfg.SK})
+		res, err := cli.GetToken(context2.GetGrpcContext(context.Background(), map[string]string{config.XRequestProject: projectID}), &api.TokenRequest{Ak: a.cfg.AK, Sk: a.cfg.SK})
 		if err != nil {
 			return nil, errors.NewResErrorMsg(err, "请求token错误")
 		}
 		if !res.GetStatus() {
-			return nil, errors.Wrap400Response(fmt.Errorf(res.GetDetail()), int(res.GetCode()), "请求token响应错误: %s", res.GetInfo())
+			return nil, errors.Wrap400Response(fmt.Errorf("%s", res.GetDetail()), int(res.GetCode()), "请求token响应错误: %s", res.GetInfo())
 		}
 		if err := json.Unmarshal(res.GetResult(), &authToken); err != nil {
 			return nil, errors.Wrap(err, "解析 token 请求结果错误")
@@ -79,41 +79,50 @@ func (a *Client) getToken() (*Token, error) {
 	default:
 		return nil, errors.New("未知ak、sk类型")
 	}
-	a.authToken = authToken
-	a.hasToken = true
 	return &authToken, nil
 }
 
-func (a *Client) Token() (token string, err error) {
-	// API Key 认证:直接返回配置的 ApiKey,无需获取 token
+func (a *Client) Token() (string, error) {
+	return a.TokenForProject("")
+}
+
+// TokenForProject 仅在项目凭证未指定项目时使用请求的项目。
+func (a *Client) TokenForProject(projectID string) (string, error) {
 	if a.cfg.AuthType == config.AuthTypeApiKey {
 		return a.cfg.ApiKey, nil
 	}
+	switch a.cfg.Type {
+	case config.Tenant:
+		projectID = "" // 租户认证由 SPM 处理，不绑定项目。
+	case config.Project:
+		if a.cfg.ProjectId != "" {
+			projectID = a.cfg.ProjectId
+		}
+		projectID = config.ResolveProjectID(projectID)
+	default:
+		return "", errors.New("未知ak、sk类型")
+	}
 	a.lock.Lock()
 	defer a.lock.Unlock()
-	var authToken *Token
-	if !a.hasToken {
-		authToken, err = a.getToken()
+	if a.authToken.AccessToken == "" || a.tokenProject != projectID || a.authToken.ExpiresAt <= time.Now().Unix()+a.cfg.ExpirePrecision {
+		token, err := a.getToken(projectID)
 		if err != nil {
 			return "", err
 		}
-	} else {
-		if a.authToken.ExpiresAt <= (time.Now().Unix() + a.cfg.ExpirePrecision) {
-			authToken, err = a.getToken()
-			if err != nil {
-				return "", err
-			}
-		} else {
-			authToken = &a.authToken
-		}
+		a.authToken = *token
+		a.tokenProject = projectID
 	}
-	return authToken.AccessToken, nil
+	return a.authToken.AccessToken, nil
 }
 
 // Authorization 返回 HTTP Authorization 头的完整值。
 // token 认证为 "Bearer <token>";API Key 认证直接返回 ApiKey。
 func (a *Client) Authorization() (string, error) {
-	token, err := a.Token()
+	return a.authorizationForProject("")
+}
+
+func (a *Client) authorizationForProject(projectID string) (string, error) {
+	token, err := a.TokenForProject(projectID)
 	if err != nil {
 		return "", err
 	}

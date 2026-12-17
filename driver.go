@@ -30,9 +30,7 @@ type DriverBatchWriteTag struct {
 
 // BatchCommand 批量执行指令
 func (c *Client) BatchCommand(ctx context.Context, projectId string, data interface{}, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if data == nil {
 		return errors.New("插入数据为空")
 	}
@@ -55,9 +53,7 @@ func (c *Client) BatchCommand(ctx context.Context, projectId string, data interf
 
 // ChangeCommand 执行指令
 func (c *Client) ChangeCommand(ctx context.Context, projectId, id string, data, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	//if id == "" {
 	//	return errors.New("id为空")
 	//}
@@ -83,9 +79,7 @@ func (c *Client) ChangeCommand(ctx context.Context, projectId, id string, data, 
 
 // DriverWriteTag 执行写数据点
 func (c *Client) DriverWriteTag(ctx context.Context, projectId string, data *DriverWriteTag, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DriverClient.GetDriverServiceClient()
 	if err != nil {
 		return err
@@ -108,9 +102,7 @@ func (c *Client) DriverWriteTag(ctx context.Context, projectId string, data *Dri
 
 // DriverBatchWriteTag 执行写数据点
 func (c *Client) DriverBatchWriteTag(ctx context.Context, projectId string, data *DriverBatchWriteTag, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DriverClient.GetDriverServiceClient()
 	if err != nil {
 		return err
@@ -133,9 +125,7 @@ func (c *Client) DriverBatchWriteTag(ctx context.Context, projectId string, data
 
 // HttpProxy 驱动代理接口
 func (c *Client) HttpProxy(ctx context.Context, projectId, typeId, groupId string, headers, data, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DriverClient.GetDriverServiceClient()
 	if err != nil {
 		return err
@@ -172,9 +162,7 @@ func (c *Client) HttpProxy(ctx context.Context, projectId, typeId, groupId strin
 }
 
 func (c *Client) QueryDriverInstance(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -193,9 +181,7 @@ func (c *Client) QueryDriverInstance(ctx context.Context, projectId string, quer
 }
 
 func (c *Client) GetDriverInstance(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -210,9 +196,7 @@ func (c *Client) GetDriverInstance(ctx context.Context, projectId, id string, re
 }
 
 func (c *Client) DeleteDriverInstance(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -231,9 +215,7 @@ func (c *Client) DeleteDriverInstance(ctx context.Context, projectId, id string,
 }
 
 func (c *Client) UpdateDriverInstance(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -260,9 +242,7 @@ func (c *Client) UpdateDriverInstance(ctx context.Context, projectId, id string,
 }
 
 func (c *Client) ReplaceDriverInstance(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -287,9 +267,7 @@ func (c *Client) ReplaceDriverInstance(ctx context.Context, projectId, id string
 }
 
 func (c *Client) CreateDriverInstance(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -311,9 +289,7 @@ func (c *Client) CreateDriverInstance(ctx context.Context, projectId string, cre
 }
 
 func (c *Client) QueryDriverEventCron(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -332,9 +308,7 @@ func (c *Client) QueryDriverEventCron(ctx context.Context, projectId string, que
 }
 
 func (c *Client) GetDriverEventCron(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -349,9 +323,7 @@ func (c *Client) GetDriverEventCron(ctx context.Context, projectId, id string, r
 }
 
 func (c *Client) DeleteDriverEventCron(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -369,9 +341,7 @@ func (c *Client) DeleteDriverEventCron(ctx context.Context, projectId, id string
 }
 
 func (c *Client) UpdateDriverEventCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -398,9 +368,7 @@ func (c *Client) UpdateDriverEventCron(ctx context.Context, projectId, id string
 }
 
 func (c *Client) ReplaceDriverEventCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -425,9 +393,7 @@ func (c *Client) ReplaceDriverEventCron(ctx context.Context, projectId, id strin
 }
 
 func (c *Client) CreateDriverEventCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -449,9 +415,7 @@ func (c *Client) CreateDriverEventCron(ctx context.Context, projectId string, cr
 }
 
 func (c *Client) CreateManyDriverEventCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -473,9 +437,7 @@ func (c *Client) CreateManyDriverEventCron(ctx context.Context, projectId string
 }
 
 func (c *Client) DeleteManyDriverEventCron(ctx context.Context, projectId string, query interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -494,9 +456,7 @@ func (c *Client) DeleteManyDriverEventCron(ctx context.Context, projectId string
 }
 
 func (c *Client) QueryDriverInstructCron(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -515,9 +475,7 @@ func (c *Client) QueryDriverInstructCron(ctx context.Context, projectId string, 
 }
 
 func (c *Client) GetDriverInstructCron(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -532,9 +490,7 @@ func (c *Client) GetDriverInstructCron(ctx context.Context, projectId, id string
 }
 
 func (c *Client) DeleteDriverInstructCron(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -552,9 +508,7 @@ func (c *Client) DeleteDriverInstructCron(ctx context.Context, projectId, id str
 }
 
 func (c *Client) UpdateDriverInstructCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -584,9 +538,7 @@ func (c *Client) UpdateDriverInstructCron(ctx context.Context, projectId, id str
 }
 
 func (c *Client) ReplaceDriverInstructCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -611,9 +563,7 @@ func (c *Client) ReplaceDriverInstructCron(ctx context.Context, projectId, id st
 }
 
 func (c *Client) CreateDriverInstructCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -635,9 +585,7 @@ func (c *Client) CreateDriverInstructCron(ctx context.Context, projectId string,
 }
 
 func (c *Client) CreateManyDriverInstructCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -659,9 +607,7 @@ func (c *Client) CreateManyDriverInstructCron(ctx context.Context, projectId str
 }
 
 func (c *Client) DeleteManyDriverInstructCron(ctx context.Context, projectId string, query interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")

@@ -19,26 +19,25 @@ func SetProjectID(ctx context.Context, projectId string) context.Context {
 	return context.WithValue(ctx, projectKey{}, projectId)
 }
 
+// ResolveProjectID 优先使用显式参数，其次使用上下文，最后使用默认项目。
+func ResolveProjectID(ctx context.Context, id string) string {
+	if id == "" {
+		id, _ = ctx.Value(projectKey{}).(string)
+	}
+	return config.ResolveProjectID(id)
+}
+
 func GetGrpcContext(ctx context.Context, data map[string]string) context.Context {
 	md := metadata.New(data)
-	// 发送 metadata
-	// 创建带有meta的context
-	ctx = metadata.NewOutgoingContext(ctx, md)
-	token := ctx.Value(tokenKey{})
-	tokenString, ok := token.(string)
-	if ok {
-		if tokenString != "" {
-			return metadata.AppendToOutgoingContext(ctx, config.XRequestHeaderAuthorization, tokenString)
-		}
+	if ids := md.Get(config.XRequestProject); len(ids) > 0 {
+		md.Set(config.XRequestProject, ResolveProjectID(ctx, ids[0]))
+	} else if project, _ := ctx.Value(projectKey{}).(string); project != "" {
+		md.Set(config.XRequestProject, project)
 	}
-	project := ctx.Value(projectKey{})
-	projectString, ok := project.(string)
-	if ok {
-		if projectString != "" {
-			return metadata.AppendToOutgoingContext(ctx, config.XRequestProject, projectString)
-		}
+	if token, _ := ctx.Value(tokenKey{}).(string); token != "" && len(md.Get(config.XRequestHeaderAuthorization)) == 0 {
+		md.Set(config.XRequestHeaderAuthorization, token)
 	}
-	return ctx
+	return metadata.NewOutgoingContext(ctx, md)
 }
 
 func GetGrpcInContext(ctx context.Context, data map[string]string) context.Context {

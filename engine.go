@@ -40,6 +40,7 @@ type Params struct {
 type Handler func(param Params, data []byte) (map[string]interface{}, error)
 
 func (c *Client) Run(ctx context.Context, projectId, flowConfig string, elementB []byte, variables map[string]interface{}) (result *engine.RunResponse, err error) {
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	b, err := json.Marshal(variables)
 	if err != nil {
 		return nil, errors.Wrap(err, "序列化变量错误")
@@ -64,6 +65,7 @@ func (c *Client) Run(ctx context.Context, projectId, flowConfig string, elementB
 }
 
 func (c *Client) Resume(ctx context.Context, projectId, jobId, elementId string, variables map[string]interface{}) error {
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	b, err := json.Marshal(variables)
 	if err != nil {
 		return errors.Wrap(err, "序列化变量错误")
@@ -84,6 +86,7 @@ func (c *Client) Resume(ctx context.Context, projectId, jobId, elementId string,
 }
 
 func (c *Client) Revert(ctx context.Context, projectId, jobId, elementId string, variables map[string]interface{}) error {
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	b, err := json.Marshal(variables)
 	if err != nil {
 		return errors.Wrap(err, "序列化变量错误")
@@ -104,6 +107,7 @@ func (c *Client) Revert(ctx context.Context, projectId, jobId, elementId string,
 }
 
 func (c *Client) Recall(ctx context.Context, projectId, jobId, elementId string, variables map[string]interface{}) error {
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	b, err := json.Marshal(variables)
 	if err != nil {
 		return errors.Wrap(err, "序列化变量错误")
@@ -124,6 +128,7 @@ func (c *Client) Recall(ctx context.Context, projectId, jobId, elementId string,
 }
 
 func (c *Client) Fail(ctx context.Context, projectId, jobId, elementId, errMessage string) error {
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.FlowEngineClient.GetDataServiceClient()
 	if err != nil {
 		return err
@@ -140,9 +145,7 @@ func (c *Client) Fail(ctx context.Context, projectId, jobId, elementId, errMessa
 }
 
 func (c *Client) QueryFlowJobCron(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -161,9 +164,7 @@ func (c *Client) QueryFlowJobCron(ctx context.Context, projectId string, query, 
 }
 
 func (c *Client) GetFlowJobCron(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -178,9 +179,7 @@ func (c *Client) GetFlowJobCron(ctx context.Context, projectId, id string, resul
 }
 
 func (c *Client) DeleteFlowJobCron(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -198,9 +197,7 @@ func (c *Client) DeleteFlowJobCron(ctx context.Context, projectId, id string) er
 }
 
 func (c *Client) UpdateFlowJobCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -227,9 +224,7 @@ func (c *Client) UpdateFlowJobCron(ctx context.Context, projectId, id string, up
 }
 
 func (c *Client) ReplaceFlowJobCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -254,9 +249,7 @@ func (c *Client) ReplaceFlowJobCron(ctx context.Context, projectId, id string, u
 }
 
 func (c *Client) CreateFlowJobCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -278,9 +271,7 @@ func (c *Client) CreateFlowJobCron(ctx context.Context, projectId string, create
 }
 
 func (c *Client) CreateManyFlowJobCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -302,9 +293,7 @@ func (c *Client) CreateManyFlowJobCron(ctx context.Context, projectId string, cr
 }
 
 func (c *Client) DeleteManyFlowJobCron(ctx context.Context, projectId string, query interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -323,9 +312,7 @@ func (c *Client) DeleteManyFlowJobCron(ctx context.Context, projectId string, qu
 }
 
 func (c *Client) QueryFlowLogCron(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数错误")
@@ -344,9 +331,7 @@ func (c *Client) QueryFlowLogCron(ctx context.Context, projectId string, query, 
 }
 
 func (c *Client) GetFlowLogCron(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -361,9 +346,7 @@ func (c *Client) GetFlowLogCron(ctx context.Context, projectId, id string, resul
 }
 
 func (c *Client) DeleteFlowLogCron(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -381,9 +364,7 @@ func (c *Client) DeleteFlowLogCron(ctx context.Context, projectId, id string) er
 }
 
 func (c *Client) UpdateFlowLogCron(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -410,9 +391,7 @@ func (c *Client) UpdateFlowLogCron(ctx context.Context, projectId, id string, up
 }
 
 func (c *Client) CreateFlowLogCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -434,9 +413,7 @@ func (c *Client) CreateFlowLogCron(ctx context.Context, projectId string, create
 }
 
 func (c *Client) CreateManyFlowLogCron(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -458,9 +435,7 @@ func (c *Client) CreateManyFlowLogCron(ctx context.Context, projectId string, cr
 }
 
 func (c *Client) DeleteManyFlowLogCron(ctx context.Context, projectId string, query interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")

@@ -1,10 +1,9 @@
 package engine
 
 import (
-	"sync"
-
 	"github.com/air-iot/api-client-go/v4/config"
 	"github.com/air-iot/api-client-go/v4/conn"
+	"github.com/air-iot/api-client-go/v4/internal/lazy"
 	"github.com/air-iot/errors"
 	"github.com/air-iot/logger"
 	"github.com/go-kratos/kratos/contrib/registry/etcd/v2"
@@ -27,7 +26,8 @@ type FlowRunResponse struct {
 }
 
 type Client struct {
-	lock sync.RWMutex
+	grpcInit lazy.Initializer
+	restInit lazy.Initializer
 
 	cc grpc.ClientConnInterface
 
@@ -51,13 +51,9 @@ func NewClient(cfg config.Config, registry *etcd.Registry, cred grpc.DialOption,
 		opts:        []grpc.DialOption{cred},
 		middlewares: []middleware.Middleware{httpCred},
 	}
-	//if err := c.createRestConn(); err != nil {
-	//	return nil, nil, err
-	//}
-	//if err := c.createConn(); err != nil {
-	//	return nil, nil, err
-	//}
 	cleanFunc := func() {
+		c.grpcInit.Stop()
+		c.restInit.Stop()
 		if c.restClient != nil {
 			if err := c.restClient.Close(); err != nil {
 				logger.Errorf("rest close error: %s", err.Error())
@@ -86,12 +82,9 @@ func NewLocalClient(cfg config.Config, cc grpc.ClientConnInterface) (*Client, fu
 }
 
 func (c *Client) createConn() error {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	if c.conn != nil {
+	if c.cc != nil {
 		return nil
 	}
-	logger.Infof("%s grpc client cc, %+v", serviceName, c.config)
 	cc, err := conn.CreateConn(serviceName, c.config, c.registry, c.opts...)
 	if err != nil {
 		return err
@@ -105,12 +98,6 @@ func (c *Client) createConn() error {
 }
 
 func (c *Client) createRestConn() error {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	if c.restClient != nil {
-		return nil
-	}
-	logger.Infof("%s http client createConn, %+v", serviceName, c.config)
 	cc, err := conn.CreateRestConn(serviceName, c.config, c.registry, c.middlewares...)
 	if err != nil {
 		return err
@@ -120,22 +107,15 @@ func (c *Client) createRestConn() error {
 }
 
 func (c *Client) GetRestClient() (*http.Client, error) {
-	if c.restClient == nil {
-		if err := c.createRestConn(); err != nil {
-			return nil, err
-		}
+	if err := c.restInit.Do(c.createRestConn); err != nil {
+		return nil, err
 	}
 	return c.restClient, nil
 }
 
 func (c *Client) GetDataServiceClient() (EngineServiceClient, error) {
-	if c.engineServiceClient != nil {
-		return c.engineServiceClient, nil
-	}
-	if c.conn == nil {
-		if err := c.createConn(); err != nil {
-			return nil, err
-		}
+	if err := c.grpcInit.Do(c.createConn); err != nil {
+		return nil, err
 	}
 	if c.engineServiceClient == nil {
 		return nil, errors.New("客户端是空")
@@ -144,13 +124,8 @@ func (c *Client) GetDataServiceClient() (EngineServiceClient, error) {
 }
 
 func (c *Client) GetPluginServiceClient() (PluginServiceClient, error) {
-	if c.pluginServiceClient != nil {
-		return c.pluginServiceClient, nil
-	}
-	if c.conn == nil {
-		if err := c.createConn(); err != nil {
-			return nil, err
-		}
+	if err := c.grpcInit.Do(c.createConn); err != nil {
+		return nil, err
 	}
 	if c.pluginServiceClient == nil {
 		return nil, errors.New("客户端是空")
@@ -159,13 +134,8 @@ func (c *Client) GetPluginServiceClient() (PluginServiceClient, error) {
 }
 
 func (c *Client) GetFlowJobCronServiceClient() (FlowJobCronServiceClient, error) {
-	if c.flowJobCronServiceClient != nil {
-		return c.flowJobCronServiceClient, nil
-	}
-	if c.conn == nil {
-		if err := c.createConn(); err != nil {
-			return nil, err
-		}
+	if err := c.grpcInit.Do(c.createConn); err != nil {
+		return nil, err
 	}
 	if c.flowJobCronServiceClient == nil {
 		return nil, errors.New("客户端是空")
@@ -174,13 +144,8 @@ func (c *Client) GetFlowJobCronServiceClient() (FlowJobCronServiceClient, error)
 }
 
 func (c *Client) GetFlowLogCronServiceClient() (FlowLogCronServiceClient, error) {
-	if c.flowLogCronServiceClient != nil {
-		return c.flowLogCronServiceClient, nil
-	}
-	if c.conn == nil {
-		if err := c.createConn(); err != nil {
-			return nil, err
-		}
+	if err := c.grpcInit.Do(c.createConn); err != nil {
+		return nil, err
 	}
 	if c.flowLogCronServiceClient == nil {
 		return nil, errors.New("客户端是空")

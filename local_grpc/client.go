@@ -28,8 +28,12 @@ func (cc *Client) Invoke(ctx context.Context, method string, args any, reply any
 		//method != "/core.SettingService/Query" &&
 		ok {
 		headers := metadataIn.Get(config.XRequestHeaderAuthorization)
-		if len(headers) == 0 && cc.f != nil {
-			token, err := (cc.f)().Token()
+		if (len(headers) == 0 || headers[0] == "") && cc.f != nil {
+			var projectID string
+			if projects := metadataIn.Get(config.XRequestProject); len(projects) > 0 {
+				projectID = projects[0]
+			}
+			token, err := cc.f().TokenForProject(projectID)
 			if err != nil {
 				return err
 			}

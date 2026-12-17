@@ -1,10 +1,9 @@
 package eap
 
 import (
-	"sync"
-
 	"github.com/air-iot/api-client-go/v4/config"
 	"github.com/air-iot/api-client-go/v4/conn"
+	"github.com/air-iot/api-client-go/v4/internal/lazy"
 	"github.com/air-iot/errors"
 	"github.com/go-kratos/kratos/contrib/registry/etcd/v2"
 	"google.golang.org/grpc"
@@ -13,7 +12,7 @@ import (
 const serviceName = "eap"
 
 type Client struct {
-	lock       sync.RWMutex
+	grpcInit   lazy.Initializer
 	cc         grpc.ClientConnInterface
 	conn       *grpc.ClientConn
 	registry   *etcd.Registry
@@ -25,6 +24,7 @@ type Client struct {
 func NewClient(cfg config.Config, registry *etcd.Registry, cred grpc.DialOption) (*Client, func(), error) {
 	c := &Client{registry: registry, config: cfg, opts: []grpc.DialOption{cred}}
 	return c, func() {
+		c.grpcInit.Stop()
 		if c.conn != nil {
 			_ = c.conn.Close()
 		}
@@ -36,9 +36,7 @@ func NewLocalClient(cfg config.Config, cc grpc.ClientConnInterface) (*Client, fu
 }
 
 func (c *Client) createConn() error {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	if c.conn != nil {
+	if c.cc != nil {
 		return nil
 	}
 	cc, err := conn.CreateConn(serviceName, c.config, c.registry, c.opts...)
@@ -51,10 +49,7 @@ func (c *Client) createConn() error {
 }
 
 func (c *Client) GetTaskServiceClient() (TaskServiceClient, error) {
-	if c.taskClient != nil {
-		return c.taskClient, nil
-	}
-	if err := c.createConn(); err != nil {
+	if err := c.grpcInit.Do(c.createConn); err != nil {
 		return nil, err
 	}
 	if c.taskClient == nil {

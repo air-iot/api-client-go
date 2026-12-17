@@ -98,9 +98,7 @@ func (wf *WhereFilter) UnmarshalJSON(data []byte) error {
 }
 
 func (c *Client) QueryDataGroup(ctx context.Context, projectId string, query, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -118,9 +116,7 @@ func (c *Client) QueryDataGroup(ctx context.Context, projectId string, query, re
 }
 
 func (c *Client) CreateDataGroups(ctx context.Context, projectId string, createData, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return 0, errors.New("插入数据为空")
 	}
@@ -147,9 +143,7 @@ func (c *Client) CreateDataGroups(ctx context.Context, projectId string, createD
 }
 
 func (c *Client) ReplaceDataGroup(ctx context.Context, projectId, id string, createData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("更新数据为空")
 	}
@@ -174,9 +168,7 @@ func (c *Client) ReplaceDataGroup(ctx context.Context, projectId, id string, cre
 }
 
 func (c *Client) UpdateDataGroup(ctx context.Context, projectId, id string, createData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("更新数据为空")
 	}
@@ -201,9 +193,7 @@ func (c *Client) UpdateDataGroup(ctx context.Context, projectId, id string, crea
 }
 
 func (c *Client) DeleteDataGroup(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DataServiceClient.GetDataGroupServiceClient()
 	if err != nil {
 		return err
@@ -220,9 +210,7 @@ func (c *Client) DeleteDataGroup(ctx context.Context, projectId, id string) erro
 }
 
 func (c *Client) DeleteManyDataGroups(ctx context.Context, projectId string, filter interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(filter)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -243,9 +231,7 @@ func (c *Client) DeleteManyDataGroups(ctx context.Context, projectId string, fil
 }
 
 func (c *Client) QueryDataInterface(ctx context.Context, projectId string, query, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -265,9 +251,7 @@ func (c *Client) QueryDataInterface(ctx context.Context, projectId string, query
 }
 
 func (c *Client) CreateDataInterfaces(ctx context.Context, projectId string, createData, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return 0, errors.New("插入数据为空")
 	}
@@ -291,9 +275,7 @@ func (c *Client) CreateDataInterfaces(ctx context.Context, projectId string, cre
 }
 
 func (c *Client) ReplaceDataInterface(ctx context.Context, projectId, id string, createData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("更新数据为空")
 	}
@@ -318,9 +300,7 @@ func (c *Client) ReplaceDataInterface(ctx context.Context, projectId, id string,
 }
 
 func (c *Client) UpdateDataInterface(ctx context.Context, projectId, id string, createData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("更新数据为空")
 	}
@@ -345,9 +325,7 @@ func (c *Client) UpdateDataInterface(ctx context.Context, projectId, id string, 
 }
 
 func (c *Client) DeleteDataInterface(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DataServiceClient.GetDataInterfaceServiceClient()
 	if err != nil {
 		return err
@@ -364,9 +342,7 @@ func (c *Client) DeleteDataInterface(ctx context.Context, projectId, id string) 
 }
 
 func (c *Client) DeleteManyDataInterfaces(ctx context.Context, projectId string, filter interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(filter)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -387,9 +363,7 @@ func (c *Client) DeleteManyDataInterfaces(ctx context.Context, projectId string,
 }
 
 func (c *Client) DataInterfaceProxy(ctx context.Context, projectId, key string, data map[string]interface{}) (*ProxyResult, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if key == "" {
 		return nil, errors.New("key为空")
 	}
@@ -420,9 +394,7 @@ func (c *Client) DataInterfaceProxy(ctx context.Context, projectId, key string, 
 }
 
 func (c *Client) DatasetViewPreview(ctx context.Context, projectId, mode, datesetId, viewId string, data *QueryParam, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if data == nil {
 		return nil, errors.New("请求数据为空")
 	}
@@ -456,9 +428,7 @@ func (c *Client) DatasetViewPreview(ctx context.Context, projectId, mode, datese
 }
 
 func (c *Client) ReplaceDatasetView(ctx context.Context, projectId, id string, datasetView interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if datasetView == nil {
 		return errors.New("更新数据为空")
 	}
@@ -486,9 +456,7 @@ func (c *Client) ReplaceDatasetView(ctx context.Context, projectId, id string, d
 }
 
 func (c *Client) CreateDatasetView(ctx context.Context, projectId string, datasetView, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if datasetView == nil {
 		return errors.New("插入数据为空")
 	}
@@ -519,9 +487,7 @@ func (c *Client) CreateDatasetView(ctx context.Context, projectId string, datase
 
 // 删除全部数据集视图（仅备份还原使用），有特殊认证
 func (c *Client) DeleteAllDatasetViews(ctx context.Context, projectId string) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DataServiceClient.GetDatasetViewServiceClient()
 	if err != nil {
 		return 0, err
@@ -541,9 +507,7 @@ func (c *Client) DeleteAllDatasetViews(ctx context.Context, projectId string) (i
 }
 
 func (c *Client) QueryDatasetView(ctx context.Context, projectId string, query, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -569,9 +533,7 @@ func (c *Client) QueryDatasetView(ctx context.Context, projectId string, query, 
 
 // data是数据集配置
 func (c *Client) DatasetPreview(ctx context.Context, projectId, mode, datesetId string, data any, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	//if mode == "" {
 	//	return nil, errors.NewMsg("mode为空")
 	//}
@@ -611,9 +573,7 @@ func (c *Client) DatasetPreview(ctx context.Context, projectId, mode, datesetId 
 }
 
 func (c *Client) ReplaceDatasetWhole(ctx context.Context, projectId, id string, datasetWhole interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if datasetWhole == nil {
 		return errors.New("更新数据为空")
 	}
@@ -641,9 +601,7 @@ func (c *Client) ReplaceDatasetWhole(ctx context.Context, projectId, id string, 
 }
 
 func (c *Client) CreateDatasetWhole(ctx context.Context, projectId string, datasetWhole, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if datasetWhole == nil {
 		return errors.New("插入数据为空")
 	}
@@ -674,9 +632,7 @@ func (c *Client) CreateDatasetWhole(ctx context.Context, projectId string, datas
 
 // 删除全部数据集（仅备份还原使用），有特殊认证
 func (c *Client) DeleteAllDatasets(ctx context.Context, projectId string) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.DataServiceClient.GetDatasetServiceClient()
 	if err != nil {
 		return 0, err
@@ -697,9 +653,7 @@ func (c *Client) DeleteAllDatasets(ctx context.Context, projectId string) (int64
 
 // 查询数据集整体配置（仅数据集本身），支持过滤和分页
 func (c *Client) QueryDataset(ctx context.Context, projectId string, query, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
@@ -725,9 +679,7 @@ func (c *Client) QueryDataset(ctx context.Context, projectId string, query, resu
 
 // 查询数据集整体配置（包含数据集本身及其列配置），支持过滤和分页
 func (c *Client) QueryDatasetWhole(ctx context.Context, projectId string, query, result interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")

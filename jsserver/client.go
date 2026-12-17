@@ -1,10 +1,9 @@
 package jsserver
 
 import (
-	"sync"
-
 	"github.com/air-iot/api-client-go/v4/config"
 	"github.com/air-iot/api-client-go/v4/conn"
+	"github.com/air-iot/api-client-go/v4/internal/lazy"
 	"github.com/air-iot/errors"
 	"github.com/air-iot/logger"
 	"github.com/go-kratos/kratos/contrib/registry/etcd/v2"
@@ -16,7 +15,8 @@ import (
 const serviceName = "js-server"
 
 type Client struct {
-	lock        sync.RWMutex
+	grpcInit    lazy.Initializer
+	restInit    lazy.Initializer
 	config      config.Config
 	registry    *etcd.Registry
 	conn        *grpc.ClientConn
@@ -34,13 +34,9 @@ func NewClient(cfg config.Config, registry *etcd.Registry, cred grpc.DialOption,
 		opts:        []grpc.DialOption{cred},
 		middlewares: []middleware.Middleware{httpCred},
 	}
-	//if err := c.createRestConn(); err != nil {
-	//	return nil, nil, err
-	//}
-	//if err := c.createConn(); err != nil {
-	//	return nil, nil, err
-	//}
 	cleanFunc := func() {
+		c.grpcInit.Stop()
+		c.restInit.Stop()
 		if c.restClient != nil {
 			if err := c.restClient.Close(); err != nil {
 				logger.Errorf("rest close error: %s", err.Error())
@@ -56,12 +52,6 @@ func NewClient(cfg config.Config, registry *etcd.Registry, cred grpc.DialOption,
 }
 
 func (c *Client) createConn() error {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	if c.conn != nil {
-		return nil
-	}
-	logger.Infof("%s grpc client cc, %+v", serviceName, c.config)
 	cc, err := conn.CreateConn(serviceName, c.config, c.registry, c.opts...)
 	if err != nil {
 		return err
@@ -72,12 +62,6 @@ func (c *Client) createConn() error {
 }
 
 func (c *Client) createRestConn() error {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-	if c.restClient != nil {
-		return nil
-	}
-	logger.Infof("%s http client createConn, %+v", serviceName, c.config)
 	cc, err := conn.CreateRestConn(serviceName, c.config, c.registry, c.middlewares...)
 	if err != nil {
 		return err
@@ -87,19 +71,15 @@ func (c *Client) createRestConn() error {
 }
 
 func (c *Client) GetRestClient() (*http.Client, error) {
-	if c.restClient == nil {
-		if err := c.createRestConn(); err != nil {
-			return nil, err
-		}
+	if err := c.restInit.Do(c.createRestConn); err != nil {
+		return nil, err
 	}
 	return c.restClient, nil
 }
 
 func (c *Client) GetScriptClient() (ScriptClient, error) {
-	if c.conn == nil {
-		if err := c.createConn(); err != nil {
-			return nil, err
-		}
+	if err := c.grpcInit.Do(c.createConn); err != nil {
+		return nil, err
 	}
 	if c.scriptClient == nil {
 		return nil, errors.New("客户端是空")

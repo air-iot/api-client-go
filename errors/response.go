@@ -70,5 +70,5 @@ func ParseBody(statusCode int, body []byte) error {
 }
 
 func ParseResponse(res *api.Response) error {
-	return errors.Wrap400Response(fmt.Errorf(res.GetDetail()), int(res.GetCode()), res.GetInfo())
+	return errors.Wrap400Response(fmt.Errorf("%s", res.GetDetail()), int(res.GetCode()), "%s", res.GetInfo())
 }

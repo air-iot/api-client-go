@@ -11,9 +11,7 @@ import (
 )
 
 func (c *Client) QueryDataRelayService(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数为空")
@@ -32,9 +30,7 @@ func (c *Client) QueryDataRelayService(ctx context.Context, projectId string, qu
 }
 
 func (c *Client) GetDataRelayService(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, errors.New("id为空")
 	}
@@ -49,9 +45,7 @@ func (c *Client) GetDataRelayService(ctx context.Context, projectId, id string, 
 }
 
 func (c *Client) DeleteDataRelayService(ctx context.Context, projectId, id string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -70,9 +64,7 @@ func (c *Client) DeleteDataRelayService(ctx context.Context, projectId, id strin
 }
 
 func (c *Client) UpdateDataRelayService(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -98,9 +90,7 @@ func (c *Client) UpdateDataRelayService(ctx context.Context, projectId, id strin
 }
 
 func (c *Client) ReplaceDataRelayService(ctx context.Context, projectId, id string, updateData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -125,9 +115,7 @@ func (c *Client) ReplaceDataRelayService(ctx context.Context, projectId, id stri
 }
 
 func (c *Client) CreateDataRelayService(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}

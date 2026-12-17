@@ -12,9 +12,7 @@ import (
 
 // QuerySyslog Syslog
 func (c *Client) QuerySyslog(ctx context.Context, projectId string, query, result interface{}) (int, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")

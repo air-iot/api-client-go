@@ -25,6 +25,7 @@ type Config struct {
 	// ApiKey API Key,当 AuthType 为 apiKey 时使用,作为请求 Authorization 的值,无需获取 token
 	ApiKey          string        `json:"apiKey"`
 	Timeout         uint          `json:"timeout"`
+	ConnectTimeout  uint          `json:"connectTimeout"` // 首次连接或服务发现超时（秒），0 表示沿用 Timeout
 	KeepAlive       bool          `json:"keepAlive"`
 	MaxIdleConns    int           `json:"maxIdleConns"`
 	IdleConnTimeout time.Duration `json:"idleConnTimeout"`
@@ -62,7 +63,6 @@ type Service struct {
 
 const (
 	XRequestProject             = "x-request-project"
-	XRequestProjectDefault      = "default"
 	XRequestHeaderAuthorization = "Authorization"
 	XRequestQueryAuthorization  = "token"
 )

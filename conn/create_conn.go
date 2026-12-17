@@ -14,13 +14,27 @@ import (
 	"github.com/go-kratos/kratos/v2/middleware/recovery"
 	"github.com/go-kratos/kratos/v2/middleware/tracing"
 	"github.com/go-kratos/kratos/v2/transport/grpc"
+	"github.com/go-kratos/kratos/v2/transport/grpc/resolver/discovery"
 	"github.com/go-kratos/kratos/v2/transport/http"
 	ggrpc "google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/connectivity"
+	"google.golang.org/grpc/status"
 
 	"github.com/air-iot/api-client-go/v4/config"
 	internalError "github.com/air-iot/api-client-go/v4/errors"
 	"github.com/air-iot/api-client-go/v4/filter"
 )
+
+func timeouts(cfg config.Config) (connect, request time.Duration) {
+	if cfg.Timeout == 0 {
+		cfg.Timeout = 60
+	}
+	if cfg.ConnectTimeout == 0 {
+		cfg.ConnectTimeout = cfg.Timeout
+	}
+	return time.Duration(cfg.ConnectTimeout) * time.Second, time.Duration(cfg.Timeout) * time.Second
+}
 
 func CreateConn(serviceName string, cfg config.Config, r *etcd.Registry, opts ...ggrpc.DialOption) (*ggrpc.ClientConn, error) {
 	metadataTmp := cfg.Metadata
@@ -33,53 +47,61 @@ func CreateConn(serviceName string, cfg config.Config, r *etcd.Registry, opts ..
 			addr = srv.GrpcAddr
 		}
 	}
-	if cfg.Timeout == 0 {
-		cfg.Timeout = 60
-	}
+	connectTimeout, requestTimeout := timeouts(cfg)
 	if cfg.Limit == 0 {
 		cfg.Limit = 100
 	}
 	opts = append(opts, ggrpc.WithDefaultCallOptions(ggrpc.MaxCallRecvMsgSize(cfg.Limit*1024*1024), ggrpc.MaxCallSendMsgSize(cfg.Limit*1024*1024)))
-	logger.Infof("grpc create conn,serviceName: %s config: %+v", serviceName, cfg)
+	logger.Infof("grpc client service=%s connectTimeout=%s requestTimeout=%s", serviceName, connectTimeout, requestTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), connectTimeout)
+	defer cancel()
+	clientOpts := []grpc.ClientOption{
+		grpc.WithMiddleware(tracing.Client(), recovery.Recovery()),
+		grpc.WithTimeout(requestTimeout),
+	}
 	if r != nil {
-		// WithBlock: 阻塞到 discovery 首次解析出可用节点后再返回,
-		// 避免 gRPC 客户端懒创建时,首次请求早于服务发现就绪而报 no_available_node。
-		opts = append(opts, ggrpc.WithBlock())
-		cli, err := grpc.DialInsecure(
-			context.Background(),
-			grpc.WithEndpoint(fmt.Sprintf("discovery:///%s", serviceName)),
-			grpc.WithDiscovery(r),
-			grpc.WithMiddleware(
-				tracing.Client(),
-				recovery.Recovery(),
-			),
-			grpc.WithOptions(opts...),
-			grpc.WithPrintDiscoveryDebugLog(cfg.Debug),
-			grpc.WithNodeFilter(filter.Metadata(metadataTmp)),
-			grpc.WithTimeout(time.Second*time.Duration(cfg.Timeout)),
+		addr = fmt.Sprintf("discovery:///%s", serviceName)
+		// Kratos 默认将 RPC 超时也用于 Watch 创建。单独配置解析器，限制首次拨号等待。
+		builder := discovery.NewBuilder(r,
+			discovery.WithInsecure(true),
+			discovery.WithTimeout(connectTimeout),
+			discovery.PrintDebugLog(cfg.Debug),
 		)
-		if err != nil {
+		opts = append([]ggrpc.DialOption{ggrpc.WithResolvers(builder)}, opts...)
+		clientOpts = append(clientOpts, grpc.WithNodeFilter(filter.Metadata(metadataTmp)))
+	}
+	clientOpts = append(clientOpts, grpc.WithEndpoint(addr), grpc.WithOptions(opts...))
+	cli, err := grpc.DialInsecure(ctx, clientOpts...)
+	if err != nil {
+		return nil, errors.Wrap(err, "grpc.Dial err")
+	}
+	if r != nil {
+		// 仅等待首个连接就绪。元数据过滤在每次 RPC 选择节点时执行。
+		if err := waitForReady(ctx, cli); err != nil {
+			_ = cli.Close()
 			return nil, errors.Wrap(err, "grpc.Dial err")
 		}
-		return cli, nil
-	} else {
+	}
+	return cli, nil
+}
 
-		cli, err := grpc.DialInsecure(
-			context.Background(),
-			grpc.WithEndpoint(addr),
-			grpc.WithMiddleware(
-				tracing.Client(),
-				recovery.Recovery(),
-			),
-			grpc.WithOptions(opts...),
-			grpc.WithPrintDiscoveryDebugLog(cfg.Debug),
-			//grpc.WithNodeFilter(filter.Metadata(metadataTmp)),
-			grpc.WithTimeout(time.Second*time.Duration(cfg.Timeout)),
-		)
-		if err != nil {
-			return nil, errors.Wrap(err, "grpc.Dial err")
+func waitForReady(ctx context.Context, cc *ggrpc.ClientConn) error {
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		return cli, nil
+		state := cc.GetState()
+		switch state {
+		case connectivity.Ready:
+			return nil
+		case connectivity.Shutdown:
+			return status.Error(codes.Canceled, "grpc: connection closed before ready")
+		case connectivity.Idle:
+			cc.Connect()
+		}
+		if !cc.WaitForStateChange(ctx, state) {
+			return ctx.Err()
+		}
 	}
 }
 
@@ -90,11 +112,9 @@ func CreateRestConn(serviceName string, cfg config.Config, r *etcd.Registry, mid
 			metadataTmp = srv.Metadata
 		}
 	}
-	if cfg.Timeout == 0 {
-		cfg.Timeout = 60
-	}
+	connectTimeout, requestTimeout := timeouts(cfg)
 
-	logger.Infof("http create conn,serviceName: %s config: %+v", serviceName, cfg)
+	logger.Infof("http client service=%s discovery=%t requestTimeout=%s", serviceName, r != nil, requestTimeout)
 	opts := []http.ClientOption{
 		http.WithMiddleware(
 			recovery.Recovery(),
@@ -117,84 +137,18 @@ func CreateRestConn(serviceName string, cfg config.Config, r *etcd.Registry, mid
 			return errors.Wrap(err, "未知原因,解析响应错误")
 		}),
 		http.WithNodeFilter(filter.Metadata(metadataTmp)),
-		http.WithTimeout(time.Second * time.Duration(cfg.Timeout)),
-		//http.WithTransport(tr),
+		http.WithTimeout(requestTimeout),
 	}
 	if r != nil {
 		opts = append(opts,
 			http.WithEndpoint(fmt.Sprintf("discovery:///%s", serviceName)),
 			http.WithDiscovery(r),
-			// WithBlock: 阻塞到 discovery 首次解析出可用节点后再返回,
-			// 避免 REST 客户端懒创建时,首次请求早于服务发现就绪而报 no_available_node。
+			// 首次解析完成后再返回，元数据在请求选址时过滤。
 			http.WithBlock(),
 		)
-		//cli, err := http.NewClient(
-		//	context.Background(),
-		//	http.WithEndpoint(fmt.Sprintf("discovery:///%s", serviceName)),
-		//	http.WithDiscovery(r),
-		//	http.WithMiddleware(
-		//		recovery.Recovery(),
-		//	),
-		//	http.WithMiddleware(middlewares...),
-		//	http.WithErrorDecoder(func(ctx context.Context, res *netHttp.Response) error {
-		//		if res.StatusCode >= 200 && res.StatusCode <= 299 {
-		//			return nil
-		//		}
-		//		defer func(Body io.ReadCloser) {
-		//			err := Body.Close()
-		//			if err != nil {
-		//
-		//			}
-		//		}(res.Body)
-		//		data, err := io.ReadAll(res.Body)
-		//		if err == nil {
-		//			return internalError.ParseBody(res.StatusCode, data)
-		//		}
-		//		return errors.Wrap(err, "未知原因,解析响应错误")
-		//	}),
-		//	http.WithNodeFilter(filter.Metadata(metadataTmp)),
-		//	http.WithTimeout(time.Second*time.Duration(cfg.Timeout)),
-		//	http.WithTransport(tr),
-		//)
-		//
-		//if err != nil {
-		//	return nil, errors.Wrap(err, "create http client err")
-		//}
-		//return cli, nil
 	} else {
+		connectTimeout = 0
 		opts = append(opts, http.WithEndpoint(cfg.Gateway))
-		//cli, err := http.NewClient(
-		//	context.Background(),
-		//	http.WithEndpoint(cfg.Gateway),
-		//	http.WithMiddleware(
-		//		recovery.Recovery(),
-		//	),
-		//	http.WithMiddleware(middlewares...),
-		//	http.WithErrorDecoder(func(ctx context.Context, res *netHttp.Response) error {
-		//		if res.StatusCode >= 200 && res.StatusCode <= 299 {
-		//			return nil
-		//		}
-		//		defer func(Body io.ReadCloser) {
-		//			err := Body.Close()
-		//			if err != nil {
-		//
-		//			}
-		//		}(res.Body)
-		//		data, err := io.ReadAll(res.Body)
-		//		if err == nil {
-		//			return internalError.ParseBody(res.StatusCode, data)
-		//		}
-		//		return errors.Wrap(err, "未知原因,解析响应错误")
-		//	}),
-		//	http.WithNodeFilter(filter.Metadata(metadataTmp)),
-		//	http.WithTimeout(time.Second*time.Duration(cfg.Timeout)),
-		//	http.WithTransport(tr),
-		//)
-
-		//if err != nil {
-		//	return nil, errors.Wrap(err, "create http client err")
-		//}
-		//return cli, nil
 	}
 
 	if cfg.KeepAlive {
@@ -207,12 +161,29 @@ func CreateRestConn(serviceName string, cfg config.Config, r *etcd.Registry, mid
 		opts = append(opts, http.WithTransport(tr))
 	}
 
-	cli, err := http.NewClient(
-		context.Background(),
-		opts...,
-	)
+	return newHTTPClient(connectTimeout, opts...)
+}
 
+func newHTTPClient(timeout time.Duration, opts ...http.ClientOption) (*http.Client, error) {
+	ctx := context.Background()
+	// Watch 会在 NewClient 返回后继续使用 ctx，成功后只停止计时器。
+	var timer *time.Timer
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		ctx, cancel = context.WithCancel(ctx)
+		timer = time.AfterFunc(timeout, cancel)
+	}
+	cli, err := http.NewClient(ctx, opts...)
+	if timer != nil && !timer.Stop() {
+		if cli != nil {
+			_ = cli.Close()
+		}
+		return nil, errors.Wrap(context.DeadlineExceeded, "create http client err")
+	}
 	if err != nil {
+		if cancel != nil {
+			cancel()
+		}
 		return nil, errors.Wrap(err, "create http client err")
 	}
 	return cli, nil

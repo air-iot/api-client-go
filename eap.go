@@ -34,9 +34,7 @@ func (c *Client) SendEAPTaskMessage(ctx context.Context, projectID string, reque
 	for _, attachment := range request.Attachments {
 		attachments = append(attachments, &pb.Attachment{Url: attachment.URL, Filename: attachment.Filename, ContentType: attachment.ContentType})
 	}
-	if projectID == "" {
-		projectID = config.XRequestProjectDefault
-	}
+	projectID = apicontext.ResolveProjectID(ctx, projectID)
 	response, err := client.SendMessage(apicontext.GetGrpcContext(ctx, map[string]string{config.XRequestProject: projectID}), &pb.SendTaskMessageRequest{TaskId: request.TaskID, Content: request.Content, SystemPrompt: request.SystemPrompt, Attachments: attachments})
 	if err != nil {
 		return nil, err

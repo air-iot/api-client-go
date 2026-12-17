@@ -12,9 +12,7 @@ import (
 )
 
 func (c *Client) RtspPull(ctx context.Context, projectId string, createData interface{}) (string, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return "", errors.New("插入数据为空")
 	}
@@ -45,9 +43,7 @@ func (c *Client) LivePull2Ws(ctx context.Context, projectId string, createData i
 }
 
 func (c *Client) LiveStreamsInfo(ctx context.Context, projectId string, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.LiveClient.GetLiveServiceClient()
 	if err != nil {
 		return err
@@ -62,9 +58,7 @@ func (c *Client) LiveStreamsInfo(ctx context.Context, projectId string, result i
 }
 
 func (c *Client) LiveStreamStopByStreamPath(ctx context.Context, projectId, streamPath string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	cli, err := c.LiveClient.GetLiveServiceClient()
 	if err != nil {
 		return err

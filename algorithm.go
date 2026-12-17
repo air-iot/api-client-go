@@ -28,9 +28,7 @@ func (c *Client) AlgorithmRunById(ctx context.Context, projectId, id string, dat
 		return nil, fmt.Errorf("数据为空")
 	}
 
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	res, err := cli.Run(
 		apicontext.GetGrpcContext(ctx, map[string]string{config.XRequestProject: projectId}),
 		&algorithm.ClientRunByIdRequest{
@@ -41,9 +39,7 @@ func (c *Client) AlgorithmRunById(ctx context.Context, projectId, id string, dat
 }
 
 func (c *Client) QueryLocalAlgorithm(ctx context.Context, projectId string, query, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return errors.Wrap(err, "序列化查询参数为空")
@@ -62,9 +58,7 @@ func (c *Client) QueryLocalAlgorithm(ctx context.Context, projectId string, quer
 }
 
 func (c *Client) GetLocalAlgorithm(ctx context.Context, projectId, id string, result interface{}) ([]byte, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return nil, fmt.Errorf("id为空")
 	}
@@ -79,9 +73,7 @@ func (c *Client) GetLocalAlgorithm(ctx context.Context, projectId, id string, re
 }
 
 func (c *Client) DeleteLocalAlgorithm(ctx context.Context, projectId, id string) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -99,9 +91,7 @@ func (c *Client) DeleteLocalAlgorithm(ctx context.Context, projectId, id string)
 }
 
 func (c *Client) UpdateLocalAlgorithm(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -128,9 +118,7 @@ func (c *Client) UpdateLocalAlgorithm(ctx context.Context, projectId, id string,
 }
 
 func (c *Client) ReplaceLocalAlgorithm(ctx context.Context, projectId, id string, updateData interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if id == "" {
 		return errors.New("id为空")
 	}
@@ -155,9 +143,7 @@ func (c *Client) ReplaceLocalAlgorithm(ctx context.Context, projectId, id string
 }
 
 func (c *Client) CreateLocalAlgorithm(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -179,9 +165,7 @@ func (c *Client) CreateLocalAlgorithm(ctx context.Context, projectId string, cre
 }
 
 func (c *Client) CreateManyLocalAlgorithm(ctx context.Context, projectId string, createData, result interface{}) error {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	if createData == nil {
 		return errors.New("插入数据为空")
 	}
@@ -203,9 +187,7 @@ func (c *Client) CreateManyLocalAlgorithm(ctx context.Context, projectId string,
 }
 
 func (c *Client) DeleteManyLocalAlgorithm(ctx context.Context, projectId string, query interface{}) (int64, error) {
-	if projectId == "" {
-		projectId = config.XRequestProjectDefault
-	}
+	projectId = apicontext.ResolveProjectID(ctx, projectId)
 	bts, err := json.Marshal(query)
 	if err != nil {
 		return 0, errors.Wrap(err, "序列化查询参数错误")
